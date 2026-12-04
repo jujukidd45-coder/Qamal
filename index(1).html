@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="sw">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d12">
+<title>BRASSIERE BAR | Business Manager</title>
+<style>
+:root{--gold:#e6bd63;--bg:#0b0d12;--panel:#171d28;--line:#354052;--muted:#aab3c2;--white:#f7f7f4}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#171e2b,#090b10 65%);color:var(--white);font:15px system-ui,Arial,sans-serif;min-height:100vh}
+header{padding:18px 15px;background:#090b10;border-bottom:1px solid #a88743;position:sticky;top:0;z-index:5}h1{font-size:20px;letter-spacing:1.5px;color:var(--gold);margin:0}header small,.muted{color:var(--muted)}
+main{max-width:1100px;margin:auto;padding:15px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px;margin:12px 0}
+h2{color:var(--gold);font-size:17px;margin:0 0 12px}label{display:block;font-size:13px;margin:9px 0 5px;color:#d9deea}
+input,select,textarea{width:100%;padding:11px;background:#0c111a;color:white;border:1px solid #455167;border-radius:9px;font-size:15px}
+button{background:linear-gradient(135deg,#f1d38e,#d2a33d);color:#18130a;border:0;border-radius:9px;padding:11px 14px;font-weight:750;cursor:pointer}
+button.secondary{background:#293447;color:white;border:1px solid #4a5870}button.danger{background:#8e3434;color:white}
+nav{display:flex;gap:7px;overflow:auto;padding:5px 0 12px}nav button{white-space:nowrap}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}.stat{padding:13px;background:#222c3d;border:1px solid #3b4a61;border-radius:12px}.stat small{display:block;color:var(--muted)}.stat strong{font-size:19px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;min-width:550px;font-size:13px;margin-top:8px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--gold)}
+.notice{padding:12px;border:1px solid #80652d;background:#2b2517;color:#f4dfaa;border-radius:11px;line-height:1.5;font-size:13px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#090d14;padding:12px;border-radius:9px;border:1px solid var(--line);font-size:12px;color:#dce5f5}
+@media(max-width:500px){main{padding:10px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header><h1>BRASSIERE BAR</h1><small>STOCK & BUSINESS MANAGER · TSh</small></header>
+<main>
+<section id="setup" class="panel">
+<h2>Hatua ya kwanza: Unganisha database</h2>
+<div class="notice">Faili hili limeandaliwa kuunganishwa na Supabase ili data za biashara ziweze kuonekana kwenye simu tofauti. Halijawa online mpaka ulipakie GitHub na uweke taarifa za mradi wako wa Supabase. Usitume mtu yeyote nenosiri au service_role key.</div>
+<label>Supabase Project URL</label><input id="projectUrl" placeholder="https://xxxxxxxx.supabase.co">
+<label>Supabase Publishable key (au anon public key)</label><input id="publicKey" placeholder="sb_publishable_... / eyJ...">
+<div class="actions"><button onclick="connect()">Unganisha</button><button class="secondary" onclick="showSQL()">Maelekezo ya database</button></div>
+<p class="muted">Taarifa hizi zitawekwa kwenye browser ya kifaa hiki. Kwa kifaa kingine, ziweke tena mara moja.</p>
+<div id="sqlHelp" class="hidden">
+<h2>SQL ya kuanzisha database</h2>
+<p class="muted">Baada ya kuunda Supabase project: fungua SQL Editor → New query → bandika SQL hii → Run. Kisha tengeneza akaunti za watumiaji kupitia Authentication → Users.</p>
+<pre id="sql"></pre><button class="secondary" onclick="copySQL()">Nakili SQL</button>
+<p class="muted">Baada ya kutengeneza mtumiaji wa kwanza, ingia mara moja. Ili kumpa Admin, tumia SQL ya mwisho kwenye maelekezo yaliyo chini ya msimbo huu kwenye faili.</p>
+</div>
+</section>
+<section id="login" class="panel hidden">
+<h2>Ingia kwenye BRASSIERE BAR</h2><label>Email</label><input id="email" type="email" autocomplete="username">
+<label>Nenosiri</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions"><button onclick="signIn()">Ingia</button><button class="secondary" onclick="signOut()">Toka</button></div>
+<p class="muted" id="loginMsg"></p>
+</section>
+<section id="app" class="hidden">
+<div class="panel" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div>Karibu <b id="who"></b><div class="muted" id="role"></div></div><button class="secondary" onclick="signOut()">Toka</button></div>
+<nav><button onclick="tab('dash')">Muhtasari</button><button onclick="tab('stock')">Stock</button><button onclick="tab('sales')">Mauzo</button><button onclick="tab('expenses')">Matumizi</button><button onclick="tab('debts')">Madeni</button><button class="adminOnly" onclick="tab('payroll')">Mishahara</button></nav>
+<section id="dash" class="view"><h2>Muhtasari wa biashara</h2><div class="grid">
+<div class="stat"><small>Mauzo yote</small><strong id="totalSales">TSh 0</strong></div><div class="stat"><small>Bidhaa</small><strong id="totalProducts">0</strong></div><div class="stat"><small>Stock ndogo</small><strong id="lowStock">0</strong></div><div class="stat"><small>Matumizi</small><strong id="totalExpenses">TSh 0</strong></div></div><div class="panel"><h2>Bidhaa zinazokaribia kuisha</h2><div id="lowList" class="muted">Hakuna.</div></div></section>
+<section id="stock" class="view hidden"><h2>Bidhaa na stock</h2><div class="panel"><h2>Ongeza bidhaa</h2><div class="row"><div><label>Jina la bidhaa</label><input id="pname"></div><div><label>Kategoria</label><input id="pcat"></div><div><label>Rangi</label><input id="pcolor"></div><div><label>Size</label><input id="psize"></div><div><label>Idadi</label><input id="pqty" type="number" min="0"></div><div><label>Bei ya kununua</label><input id="pcost" type="number" min="0"></div><div><label>Bei ya kuuza</label><input id="pprice" type="number" min="1"></div></div><div class="actions"><button onclick="addProduct()">Hifadhi bidhaa</button></div></div><div class="scroll"><table><thead><tr><th>Bidhaa</th><th>Rangi/Size</th><th>Idadi</th><th>Bei ya kuuza</th><th>Ongeza stock</th></tr></thead><tbody id="productsRows"></tbody></table></div></section>
+<section id="sales" class="view hidden"><h2>Rekodi mauzo</h2><div class="panel"><label>Bidhaa</label><select id="saleProduct"></select><div class="row"><div><label>Idadi</label><input id="saleQty" type="number" min="1" value="1"></div><div><label>Punguzo (TSh)</label><input id="saleDiscount" type="number" min="0" value="0"></div></div><label>Mteja (hiari)</label><input id="customer"><div class="actions"><button onclick="recordSale()">Rekodi mauzo</button></div><div id="receipt" class="muted"></div></div><div class="scroll"><table><thead><tr><th>Tarehe</th><th>Bidhaa</th><th>Idadi</th><th>Jumla</th></tr></thead><tbody id="salesRows"></tbody></table></div></section>
+<section id="expenses" class="view hidden"><h2>Matumizi</h2><div class="panel"><div class="row"><div><label>Aina</label><select id="expenseType"><option>Usafiri</option><option>Kodi</option><option>Umeme/Maji</option><option>Mishahara</option><option>Vifungashio</option><option>Mengineyo</option></select></div><div><label>Kiasi (TSh)</label><input id="expenseAmount" type="number" min="1"></div></div><label>Maelezo</label><input id="expenseDesc"><button onclick="addExpense()">Hifadhi matumizi</button></div><div class="scroll"><table><thead><tr><th>Tarehe</th><th>Maelezo</th><th>Kiasi</th></tr></thead><tbody id="expensesRows"></tbody></table></div></section>
+<section id="debts" class="view hidden"><h2>Madeni ya wateja</h2><div class="panel"><label>Jina la mteja</label><input id="debtName"><label>Maelezo</label><input id="debtDesc"><label>Kiasi anachodaiwa</label><input id="debtAmount" type="number" min="1"><button onclick="addDebt()">Hifadhi deni</button></div><div class="scroll"><table><thead><tr><th>Mteja</th><th>Maelezo</th><th>Deni</th><th>Malipo</th></tr></thead><tbody id="debtsRows"></tbody></table></div></section>
+<section id="payroll" class="view hidden"><h2>Mishahara (Admin)</h2><div class="panel"><div class="row"><div><label>Mfanyakazi</label><input id="worker"></div><div><label>Kipindi</label><input id="payPeriod" placeholder="Desemba 2026"></div><div><label>Mshahara</label><input id="salary" type="number" min="0"></div><div><label>Posho</label><input id="bonus" type="number" min="0" value="0"></div></div><button onclick="addPayroll()">Hifadhi mshahara</button></div><div class="scroll"><table><thead><tr><th>Mfanyakazi</th><th>Kipindi</th><th>Jumla</th></tr></thead><tbody id="payrollRows"></tbody></table></div></section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SQL = `create table if not exists public.profiles (id uuid primary key references auth.users(id) on delete cascade, full_name text not null default '', role text not null default 'staff' check (role in ('admin','staff')));
+create table if not exists public.products (id bigint generated by default as identity primary key, name text not null, category text default '', color text default '', size text default '', qty integer not null default 0, cost numeric not null default 0, price numeric not null default 0, created_at timestamptz default now());
+create table if not exists public.sales (id bigint generated by default as identity primary key, product_id bigint references public.products(id), product_name text not null, qty integer not null, total numeric not null, customer text default '', created_by uuid references auth.users(id), created_at timestamptz default now());
+create table if not exists public.expenses (id bigint generated by default as identity primary key, type text not null, description text default '', amount numeric not null, created_by uuid references auth.users(id), created_at timestamptz default now());
+create table if not exists public.debts (id bigint generated by default as identity primary key, customer text not null, description text default '', amount numeric not null, paid numeric not null default 0, created_by uuid references auth.users(id), created_at timestamptz default now());
+create table if not exists public.payroll (id bigint generated by default as identity primary key, worker text not null, period text not null, salary numeric not null default 0, bonus numeric not null default 0, created_at timestamptz default now());
+create or replace function public.is_admin() returns boolean language sql stable security definer set search_path=public as $$ select exists(select 1 from public.profiles where id=auth.uid() and role='admin'); $$;
+alter table public.profiles enable row level security; alter table public.products enable row level security; alter table public.sales enable row level security; alter table public.expenses enable row level security; alter table public.debts enable row level security; alter table public.payroll enable row level security;
+drop policy if exists "profile self read" on public.profiles; create policy "profile self read" on public.profiles for select to authenticated using (id=auth.uid() or public.is_admin());
+drop policy if exists "admin profile manage" on public.profiles; create policy "admin profile manage" on public.profiles for all to authenticated using (public.is_admin()) with check (public.is_admin());
+do $$ declare t text; begin foreach t in array array['products','sales','expenses','debts'] loop execute format('drop policy if exists "authenticated access" on public.%I',t); execute format('create policy "authenticated access" on public.%I for all to authenticated using (true) with check (true)',t); end loop; end $$;
+drop policy if exists "admin payroll only" on public.payroll; create policy "admin payroll only" on public.payroll for all to authenticated using (public.is_admin()) with check (public.is_admin());
+`;
+let sb=null,user=null,profile=null,products=[],sales=[],expenses=[],debts=[],payroll=[];
+const $=id=>document.getElementById(id),money=n=>'TSh '+Number(n||0).toLocaleString('en-US'),today=()=>new Date().toISOString().slice(0,10);
+function showSQL(){$('sqlHelp').classList.toggle('hidden');$('sql').textContent=SQL}
+function copySQL(){navigator.clipboard.writeText(SQL).then(()=>alert('SQL imenakiliwa.'))}
+function connect(){let url=$('projectUrl').value.trim(),key=$('publicKey').value.trim();if(!url.startsWith('https://')||!key){alert('Weka Project URL na Publishable/anon public key sahihi.');return}localStorage.setItem('bb_url',url);localStorage.setItem('bb_key',key);init()}
+function init(){let url=localStorage.getItem('bb_url'),key=localStorage.getItem('bb_key');if(!url||!key){$('setup').classList.remove('hidden');return}if(!window.supabase){alert('Mtandao haujapakia Supabase library. Angalia internet kisha refresh.');return}sb=window.supabase.createClient(url,key);$('setup').classList.add('hidden');$('login').classList.remove('hidden');sb.auth.getSession().then(({data})=>{if(data.session)afterLogin(data.session.user)})}
+async function signIn(){let {data,error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}afterLogin(data.user)}
+async function signOut(){if(sb)await sb.auth.signOut();user=null;profile=null;$('app').classList.add('hidden');$('login').classList.remove('hidden')}
+async function afterLogin(u){user=u;let {data,error}=await sb.from('profiles').select('*').eq('id',u.id).single();if(error||!data){$('loginMsg').textContent='Akaunti hii haijawekewa profile. Admin ahakikishe profile yako imeongezwa kwenye database.';await sb.auth.signOut();return}profile=data;$('login').classList.add('hidden');$('app').classList.remove('hidden');$('who').textContent=data.full_name||u.email;$('role').textContent=data.role==='admin'?'Admin':'Staff';document.querySelectorAll('.adminOnly').forEach(x=>x.classList.toggle('hidden',data.role!=='admin'));await loadAll()}
+function tab(id){if(id==='payroll'&&profile.role!=='admin'){alert('Admin pekee.');return}document.querySelectorAll('.view').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');}
+async function loadAll(){let names=['products','sales','expenses','debts'];for(let n of names){let {data,error}=await sb.from(n).select('*').order('id',{ascending:false});if(error){alert('Tatizo kusoma '+n+': '+error.message);return}window[n]=data||[]}if(profile.role==='admin'){let r=await sb.from('payroll').select('*').order('id',{ascending:false});payroll=r.data||[]}render()}
+function render(){$('totalSales').textContent=money(sales.reduce((a,x)=>a+Number(x.total),0));$('totalProducts').textContent=products.length;$('lowStock').textContent=products.filter(p=>p.qty<=5).length;$('totalExpenses').textContent=money(expenses.reduce((a,x)=>a+Number(x.amount),0));$('lowList').innerHTML=products.filter(p=>p.qty<=5).map(p=>esc(p.name)+' ('+p.qty+')').join('<br>')||'Hakuna bidhaa stock ndogo.';$('productsRows').innerHTML=products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.color)} / ${esc(p.size)}</td><td>${p.qty}</td><td>${money(p.price)}</td><td><button class="secondary" onclick="addStock(${p.id},${p.qty})">+ Stock</button></td></tr>`).join('');$('saleProduct').innerHTML=products.map(p=>`<option value="${p.id}">${esc(p.name)} · ${esc(p.color)} ${esc(p.size)} · ${p.qty} · ${money(p.price)}</option>`).join('');$('salesRows').innerHTML=sales.map(s=>`<tr><td>${new Date(s.created_at).toLocaleString('sw-TZ')}</td><td>${esc(s.product_name)}</td><td>${s.qty}</td><td>${money(s.total)}</td></tr>`).join('');$('expensesRows').innerHTML=expenses.map(x=>`<tr><td>${new Date(x.created_at).toLocaleDateString('sw-TZ')}</td><td>${esc(x.type)} ${esc(x.description)}</td><td>${money(x.amount)}</td></tr>`).join('');$('debtsRows').innerHTML=debts.map(d=>`<tr><td>${esc(d.customer)}</td><td>${esc(d.description)}</td><td>${money(Number(d.amount)-Number(d.paid))}</td><td><button class="secondary" onclick="payDebt(${d.id},${d.amount-d.paid})">Rekodi malipo</button></td></tr>`).join('');$('payrollRows').innerHTML=payroll.map(p=>`<tr><td>${esc(p.worker)}</td><td>${esc(p.period)}</td><td>${money(Number(p.salary)+Number(p.bonus))}</td></tr>`).join('')}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function addProduct(){let o={name:$('pname').value.trim(),category:$('pcat').value,color:$('pcolor').value,size:$('psize').value,qty:+$('pqty').value,cost:+$('pcost').value,price:+$('pprice').value};if(!o.name||o.qty<0||o.cost<0||o.price<=0){alert('Jaza taarifa sahihi za bidhaa.');return}let {error}=await sb.from('products').insert(o);if(error)alert(error.message);else{['pname','pcat','pcolor','psize','pqty','pcost','pprice'].forEach(id=>$(id).value='');await loadAll()}}
+async function addStock(id,old){let n=Number(prompt('Idadi ya kuongeza kwenye stock:'));if(!Number.isInteger(n)||n<=0)return;let {error}=await sb.from('products').update({qty:old+n}).eq('id',id);if(error)alert(error.message);else loadAll()}
+async function recordSale(){let p=products.find(x=>x.id==$('saleProduct').value),q=+$('saleQty').value,d=+$('saleDiscount').value;if(!p||q<1||q>p.qty||d<0){alert('Angalia bidhaa, idadi na stock.');return}let total=Number(p.price)*q-d;if(total<0)return alert('Punguzo limezidi bei.');let {error}=await sb.from('sales').insert({product_id:p.id,product_name:p.name+' '+p.color+' '+p.size,qty:q,total,customer:$('customer').value,created_by:user.id});if(error){alert(error.message);return}let r=await sb.from('products').update({qty:p.qty-q}).eq('id',p.id);if(r.error)alert('Mauzo yamehifadhiwa lakini stock haikupungua: '+r.error.message);else{$('receipt').textContent='Mauzo yamehifadhiwa: '+p.name+' × '+q+' = '+money(total);loadAll()}}
+async function addExpense(){let amount=+$('expenseAmount').value;if(amount<=0)return alert('Weka kiasi sahihi.');let {error}=await sb.from('expenses').insert({type:$('expenseType').value,description:$('expenseDesc').value,amount,created_by:user.id});if(error)alert(error.message);else{$('expenseAmount').value='';$('expenseDesc').value='';loadAll()}}
+async function addDebt(){let customer=$('debtName').value.trim(),amount=+$('debtAmount').value;if(!customer||amount<=0)return alert('Jaza jina na kiasi.');let {error}=await sb.from('debts').insert({customer,description:$('debtDesc').value,amount,paid:0,created_by:user.id});if(error)alert(error.message);else{$('debtName').value='';$('debtDesc').value='';$('debtAmount').value='';loadAll()}}
+async function payDebt(id,remaining){let n=Number(prompt('Kiasi kilicholipwa (TSh):'));if(!Number.isFinite(n)||n<=0||n>remaining)return alert('Kiasi si sahihi.');let d=debts.find(x=>x.id===id);let {error}=await sb.from('debts').update({paid:Number(d.paid)+n}).eq('id',id);if(error)alert(error.message);else loadAll()}
+async function addPayroll(){if(profile.role!=='admin')return;let salary=+$('salary').value,bonus=+$('bonus').value,worker=$('worker').value.trim(),period=$('payPeriod').value.trim();if(!worker||!period||salary<0||bonus<0||salary+bonus<=0)return alert('Jaza taarifa za mshahara.');let {error}=await sb.from('payroll').insert({worker,period,salary,bonus});if(error)alert(error.message);else{$('salary').value='';$('bonus').value='0';loadAll()}}
+init();
+</script>
+</body>
+</html>
